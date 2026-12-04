@@ -72,7 +72,11 @@
 #define NET_WIFI_REJOIN_MS       5000
 // Em DISCOVERY, tempo sem enlace Wi-Fi ativo antes de refazer a associação
 // ao AP por completo (o AP do Node pode ter reiniciado).
-#define NET_WIFI_LINK_DOWN_MS    10000
+#define NET_WIFI_LINK_DOWN_MS    15000
+// Já associado ao AP e aguardando endereço: o cliente DHCP repete o pedido
+// sozinho (2, 4, 8 s...). Refazer a associação antes disso recomeça o DHCP
+// do zero; com o rádio disputado pelo BLE, o endereço nunca chegava.
+#define NET_WIFI_DHCP_STALL_MS   30000
 // Depois de entrar no AP de um Node por oferta, ofertas de outro Node só são
 // seguidas após este tempo. Limita o efeito de uma oferta antiga repetida.
 #define NET_OFFER_SWITCH_HOLD_MS IOT_OFFER_SWITCH_HOLD_MS

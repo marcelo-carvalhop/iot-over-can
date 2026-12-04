@@ -376,7 +376,14 @@ def _hint(view: ChannelView, sensor: SensorNode, reject: DataLinkEvent | None) -
             if reason == "SEND":
                 return "O módulo conferiu o HELLO, mas não conseguiu enviar o CHALLENGE; o sensor vai repetir."
             return f"O HELLO foi recusado: {reason_text(reject.reason)}."
-        return f"O sensor entrou na rede {ssid}, mas o HELLO ainda não chegou ao módulo (UDP 4242)."
+        text = f"O sensor entrou na rede {ssid}, mas o HELLO ainda não chegou ao módulo (UDP 4242)."
+        if view.waiting_s is not None and view.waiting_s >= 30:
+            text += (
+                " O sensor só envia o HELLO depois de obter endereço por DHCP: no console USB dele, "
+                "'aguardando endereco (DHCP)' seguido de 'refazendo a associacao' indica rádio disputado; "
+                "aproxime o sensor do módulo."
+            )
+        return text
     if stage.key == "session":
         if stage.state == FAILED:
             return (

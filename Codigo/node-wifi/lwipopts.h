@@ -22,6 +22,14 @@
 #define LWIP_UDP                    1
 #define LWIP_TCP                    0
 #define LWIP_DHCP                   1 // cliente DHCP necessário ao node-wifi
+// Sem detecção de conflito de endereço (ACD, RFC 5227) depois do DHCP. No
+// lwIP 2.2 ela vem ligada e segura o endereço recebido por mais 4 a 7 s de
+// sondas ARP antes de a interface ficar UP; somada à associação e ao DHCP
+// com o rádio dividido com o BLE, passava do prazo de NET_WIFI_LINK_DOWN_MS,
+// o sensor refazia a associação e nunca chegava a enviar o HELLO. Na rede do
+// ponto de acesso quem distribui os endereços é o próprio Node: não há
+// conflito a detectar. Os exemplos oficiais do pico-examples também a desligam.
+#define LWIP_DHCP_DOES_ACD_CHECK    0
 #define LWIP_DNS                    0
 #define LWIP_IGMP                   0
 

@@ -80,6 +80,7 @@ static uint32_t g_discovery_since_ms = 0;
 static uint32_t g_last_offer_ms = 0;
 static uint32_t g_last_rejoin_ms = 0;
 static uint32_t g_link_down_since_ms = 0;    // 0 = enlace Wi-Fi ativo ou ainda não observado
+static int      g_link_prev_status = CYW43_LINK_DOWN; // estado do enlace na volta anterior do laço
 static volatile bool g_release_requested = false; // CMD_RELEASE recebido; tratado no laço principal
 
 // Oferta BLE autenticada mais recente. Escrita no contexto da pilha
@@ -777,19 +778,26 @@ void edge_net_poll_timeout(void) {
         int link = cyw43_tcpip_link_status(&cyw43_state, CYW43_ITF_STA);
         if (link == CYW43_LINK_UP) {
             g_link_down_since_ms = 0;
-        } else if (g_link_down_since_ms == 0) {
+        } else if (g_link_down_since_ms == 0 ||
+                   (link == CYW43_LINK_NOIP && g_link_prev_status != CYW43_LINK_NOIP)) {
+            // O prazo recomeça quando a associação se completa: dali em diante
+            // falta só o endereço, e o DHCP tem prazo próprio, mais longo.
             g_link_down_since_ms = now ? now : 1u;
         }
+        g_link_prev_status = link;
+        const uint32_t stall_limit_ms = link == CYW43_LINK_NOIP ? NET_WIFI_DHCP_STALL_MS : NET_WIFI_LINK_DOWN_MS;
 
         if (link < 0 && now - g_last_rejoin_ms > NET_WIFI_REJOIN_MS) {
             // CYW43_LINK_FAIL / NONET / BADAUTH: o rádio desistiu; tenta de novo.
             g_last_rejoin_ms = now;
             (void)cyw43_arch_wifi_connect_async(g_wifi_ssid, g_wifi_password, CYW43_AUTH_WPA2_AES_PSK);
         } else if (link != CYW43_LINK_UP && g_link_down_since_ms != 0 &&
-                   now - g_link_down_since_ms > NET_WIFI_LINK_DOWN_MS &&
+                   now - g_link_down_since_ms > stall_limit_ms &&
                    now - g_last_rejoin_ms > NET_WIFI_REJOIN_MS) {
             // Depois de perder um enlace já estabelecido o driver permanece em
             // DOWN/JOIN, sem código de erro. A associação é refeita por inteiro.
+            printf("[NET] Wi-Fi %s: %s ha %lu s, refazendo a associacao\n", g_wifi_ssid, diag_wifi_name(link),
+                   (unsigned long)((now - g_link_down_since_ms) / 1000u));
             g_last_rejoin_ms = now;
             if (g_joined_by_offer && g_parent_node_id != 0) {
                 join_node_access_point(g_parent_node_id, true);
